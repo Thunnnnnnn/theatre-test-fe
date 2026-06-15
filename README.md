@@ -1,75 +1,125 @@
-# Nuxt Minimal Starter
+# System Architecture Diagram
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
-
-## Setup
-
-Make sure to install dependencies:
-
-```bash
-# npm
-npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
+```text
+                    ┌───────────────┐
+                    │   Frontend    │
+                    │  Nuxt 3 / Vue │
+                    └───────┬───────┘
+                            │ HTTP
+                            ▼
+                    ┌───────────────┐
+                    │    Go API     │
+                    │ Gin Framework │
+                    └───────┬───────┘
+                            │
+         ┌──────────────────┼──────────────────┐
+         │                  │                  │
+         ▼                  ▼                  ▼
+ ┌─────────────┐   ┌─────────────┐   ┌─────────────┐
+ │  MongoDB    │   │    Redis    │   │    Kafka    │
+ │ Primary DB  │   │    Lock     │   │ Event Queue │
+ └─────────────┘   └─────────────┘   └──────┬──────┘
+                                            │
+                                            ▼
+                                    ┌─────────────┐
+                                    │   Worker    │
+                                    │ Background  │
+                                    │ Processing  │
+                                    └──────┬──────┘
+                                           │
+                                           ▼
+                                    ┌─────────────┐
+                                    │ WebSocket   │
+                                    │ Realtime    │
+                                    └─────────────┘
 ```
 
-## Development Server
+---
 
-Start the development server on `http://localhost:3000`:
+# Tech Stack Overview
 
+### Frontend
+
+* Nuxt 3
+* Vue 3
+* Pinia
+* Bootstrap 5
+* SweetAlert2
+* BootstrapVue
+
+### Backend
+
+Backend git url: https://github.com/Thunnnnnnn/theatre-test-be.git
+
+* Go
+* Gin Framework
+* Gorilla WebSocket
+* JWT Authentication
+
+### Database
+
+* MongoDB
+
+### Infrastructure
+
+* Docker
+* Docker Compose
+
+### Messaging & Realtime
+
+* Apache Kafka
+* WebSocket
+
+### Distributed Systems
+
+* Redis
+* Distributed Lock
+
+---
+
+# ขั้นตอนการจอง
+
+1. เข้าสู่ระบบ โดยใช้ gmail ในการเข้าสู่ระบบ
+2. ไปที่ http://localhost:3000/theatres เพื่อเลือกโรงหนังที่ต้องการจอง
+3. เมื่อเลือกโรงหนังแล้ว จะแสดงข้อมูลเก้าอี้ที่ว่าง ที่ถูกจองไว้ก่อนชำระเงิน และที่ชำระเงินสำเร็จ โดยจะแยกตามสีแต่ละประเภท
+4. เมื่อเลือกที่นั่งแล้ว จะมี Modal ขึ้นมายืนยันการจองก่อนชำระเงิน ให้กดตกลงเพื่อจองไว้ก่อนชำระเงิน โดยจะต้องชำระภายใน 5 นาทีหลังกดจอง
+5. ให้ไปที่ http://localhost:3000/my-booked เพื่อไปชำระเงิน โดยเก้าอี้ที่จองไว้แต่ยังไม่ได้ชำระเงิน จะมีปุ่มให้กดเพื่อยืนยันการชำระเงิน
+6. หลังจากกดปุ่มชำระเงิน จะมี Modal เป็น Mock modal เพื่อให้ยืนยันชำระเงิน
+7. หลังจากชำระเงินสำเร็จก็เป็นอันเสร็จสิ้น
+
+# Redis Lock Strategy
+
+Redis lock ของระบบนี้ จะล็อคที่นั่งที่ถูกจองโดยผู้ใช้คนแรก และหลังจากนั้นที่นั่งนั้นจะโดนล็อคเป็นเวลา 10 วิ เพื่อกันการจองซ้อนกัน
+
+# Message Queue Usage
+
+Message queue ในระบบนี้นำไปใช้ในการส่ง Websocket หลังจากที่จองที่นั่งสำเร็จ และหลังจากหมดเวลาชำระเงิน เพื่อให้หน้าเว็บได้มีการอัพเดทเป็นปัจจุบันในส่วนของหน้าการจองที่นั่ง 
+
+# วิธีรันระบบ
+### สร้างไฟล์ .env
+สร้างไฟล์ .env ใน root project แบบ .env.sample และกรอกข้อมูลของ env
+
+### Start Services
 ```bash
-# npm
-npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
+docker compose up -d
 ```
 
-## Production
+### Route
 
-Build the application for production:
-
-```bash
-# npm
-npm run build
-
-# pnpm
-pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
+```text
+http://localhost:3000
 ```
 
-Locally preview production build:
+
+### Stop Services
 
 ```bash
-# npm
-npm run preview
-
-# pnpm
-pnpm preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
+docker compose down
 ```
 
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+---
+
+# Assumptions & Trade-offs
+
+---
+
